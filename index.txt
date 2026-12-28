@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도깨비 조율실</title>
+<meta name="description" content="수업 시간에 쓰는 악기 조율 웹앱: 튜너, 기준음 소리 튜닝, 메트로놈">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a1033;--panel:#3b1a47;--panel2:#4a2459;--line:#6a3f7a;--ink:#fff6ec;--muted:#dcc6df;--coral:#ff7a59;--green:#3fe08a;--gold:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big,.jua{font-family:Jua,"Gothic A1",sans-serif;font-weight:400}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:480px){header h1{font-size:20px}main{padding:14px 12px 48px}.panel{padding:14px;border-radius:18px}.btn{font-size:17px;padding:10px 16px}.keys .key{min-height:60px}.dot{width:28px;height:28px}}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:24px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{display:none;border:0;background:var(--panel);border-radius:12px;height:44px;padding:0 14px;font-weight:600}
+body.inside .back{display:inline-flex;align-items:center;gap:6px}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+section.view{display:none}
+section.view.on{display:block}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding:12px 0 28px}
+.hero h2{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px}
+.hero p{font-size:17px;max-width:34em;margin:0}
+.hero svg{width:100%;height:auto;max-height:340px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;border:0;border-radius:24px;padding:22px;min-height:220px;background:var(--panel);transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card svg{width:72px;height:72px}
+.card b{font-family:Jua,sans-serif;font-weight:400;font-size:32px;line-height:1.1}
+.card span{color:var(--muted)}
+.card.c1{background:#5b2a6b}.card.c2{background:#6b2b4c}.card.c3{background:#3d3570}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.hero svg{max-height:240px}.cards{grid-template-columns:1fr}.card{min-height:0;flex-direction:row;align-items:center}.card svg{flex:none}}
+
+/* shared controls */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{border:2px solid var(--line);background:transparent;border-radius:999px;min-height:44px;padding:6px 16px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#subs .chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:76px;min-height:72px;border-radius:16px;padding:6px 10px}
+.btn{border:0;border-radius:16px;min-height:52px;padding:10px 22px;font-weight:800;font-size:18px;background:var(--coral);color:#2a1033}
+.btn.go{background:var(--green)}
+.btn.ghost{background:var(--panel2);color:var(--ink)}
+.sq{border:0;border-radius:14px;width:52px;height:52px;background:var(--panel2);font-size:24px;font-weight:800}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+select{background:var(--panel2);border:0;border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--coral);height:44px}
+.panel{background:var(--panel);border-radius:24px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.note{background:var(--panel2);border-radius:14px;padding:12px 14px;font-size:15px}
+
+/* tuner */
+.dial{position:relative;text-align:center}
+.dial svg{width:100%;max-width:620px;height:auto;display:block;margin:0 auto}
+.readout{display:flex;justify-content:center;align-items:baseline;gap:18px;flex-wrap:wrap;margin-top:-8px}
+.nname{font-family:Jua,sans-serif;font-size:clamp(64px,13vw,120px);line-height:1}
+.nsub{font-size:22px;color:var(--muted)}
+.hz{font-family:Jua,sans-serif;font-size:clamp(40px,8vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.hz small{font-size:.45em;color:var(--muted)}
+.lamp{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px auto 0;max-width:620px;border-radius:18px;padding:14px;font-size:22px;font-family:Jua,sans-serif;background:var(--panel2);transition:background .2s,color .2s}
+.lamp i{width:30px;height:30px;border-radius:50%;background:#5a4560;flex:none;transition:background .2s,box-shadow .2s}
+.lamp.ok{background:var(--green);color:#11301f}
+.lamp.ok i{background:#eaffef;box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+.lamp.off i{background:var(--coral)}
+.meter{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}
+.meter div{height:100%;width:0;background:var(--gold);transition:width .08s}
+canvas#trace{width:100%;height:110px;display:block;border-radius:14px;background:var(--panel2)}
+.strs{display:flex;flex-wrap:wrap;gap:8px}
+.str{border:2px solid var(--line);border-radius:14px;min-width:64px;min-height:56px;padding:4px 10px;background:transparent;font-weight:800;line-height:1.15}
+.str small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.str.on{border-color:var(--green);background:rgba(63,224,138,.15)}
+.str.ok{background:var(--green);color:#11301f;border-color:var(--green)}
+.str.ok small{color:#11301f}
+
+/* tone */
+.keys{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.key{border:0;border-radius:12px;min-height:72px;background:var(--ink);color:var(--bg);font-weight:800;padding:4px 2px;line-height:1.15}
+.key small{display:block;font-weight:600;font-size:12px}
+.key.b{background:#1b0a20;color:var(--ink)}
+.key.on{background:var(--coral);color:#2a1033}
+@media(max-width:700px){.keys{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.playing{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.wave{width:100%;height:120px}
+
+/* metronome */
+.metro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.metro{grid-template-columns:1fr}}
+.pend{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pend svg{width:100%;max-width:360px;height:auto}
+.bpm{font-family:Jua,sans-serif;font-size:clamp(72px,14vw,120px);line-height:1;font-variant-numeric:tabular-nums}
+.dots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--panel2);border:2px solid var(--line);transition:background .06s,transform .06s}
+.dot.a{border-color:var(--gold)}
+.dot.hit{background:var(--ink);transform:scale(1.15)}
+.dot.a.hit{background:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="back" id="back" aria-label="처음 화면으로">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>처음으로</button>
+  <h1 id="htitle">도깨비 조율실</h1>
+</header>
+<main>
+
+<!-- HOME -->
+<section class="view on" id="v-home">
+  <div class="hero">
+    <div>
+      <h2>악기 소리를 맞추고,<br>박자를 맞춰요</h2>
+      <p>쓰고 싶은 도구를 골라 누르세요. 튜너는 마이크로 소리를 듣고, 소리 튜닝은 기준음을 들려주고, 메트로놈은 박자를 쳐 줘요.</p>
+    </div>
+    <svg viewBox="0 0 400 260" aria-hidden="true">
+      <path d="M40 220 A160 160 0 0 1 360 220" fill="none" stroke="#4a2459" stroke-width="34" stroke-linecap="round"/>
+      <path d="M176 64 A160 160 0 0 1 224 64" fill="none" stroke="#3fe08a" stroke-width="34"/>
+      <g stroke="#dcc6df" stroke-width="3">
+        <line x1="200" y1="44" x2="200" y2="20"/><line x1="87" y1="107" x2="70" y2="90"/><line x1="313" y1="107" x2="330" y2="90"/>
+        <line x1="40" y1="220" x2="16" y2="220"/><line x1="360" y1="220" x2="384" y2="220"/>
+      </g>
+      <line x1="200" y1="220" x2="208" y2="66" stroke="#ff7a59" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="200" cy="220" r="18" fill="#fff6ec"/>
+      <circle cx="200" cy="220" r="7" fill="#2a1033"/>
+      <text x="200" y="256" text-anchor="middle" fill="#fff6ec" font-family="Jua" font-size="26">라 · A4 · 440 Hz</text>
+    </svg>
+  </div>
+  <div class="cards">
+    <button class="card c1" data-go="tuner">
+      <svg viewBox="0 0 72 72" fill="none" stroke="#fff6ec" stroke-width="4" stroke-linecap="round"><path d="M10 52a26 26 0 0 1 52 0"/><path d="M36 52 46 30" stroke="#3fe08a" stroke-width="5"/><circle cx="36" cy="52" r="5" fill="#fff6ec"/></svg>
+      <div><b>튜너</b><br><span>악기 소리를 들려주면 주파수와 음 이름을 보여 주고, 맞으면 초록불이 켜져요.</span></div>
+    </button>
+    <button class="card c2" data-go="tone">
+      <svg viewBox="0 0 72 72" fill="none" stroke="#fff6ec" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28h10l14-12v40L22 44H12z"/><path d="M46 26a14 14 0 0 1 0 20M54 18a26 26 0 0 1 0 36" stroke="#ff7a59"/></svg>
+      <div><b>소리 튜닝</b><br><span>기준음을 길게 들려줘요. 귀로 들으면서 같은 소리가 나게 맞춰요.</span></div>
+    </button>
+    <button class="card c3" data-go="metro">
+      <svg viewBox="0 0 72 72" fill="none" stroke="#fff6ec" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M26 10h20l12 52H14z"/><path d="M36 50 52 18" stroke="#ffd166" stroke-width="5"/><circle cx="46" cy="30" r="4" fill="#ffd166" stroke="none"/></svg>
+      <div><b>메트로놈</b><br><span>빠르기와 박자를 정하면 딱딱 소리와 불빛으로 박을 알려 줘요.</span></div>
+    </button>
+  </div>
+</section>
+
+<!-- TUNER -->
+<section class="view" id="v-tuner">
+  <div class="grid2">
+    <div class="panel">
+      <div class="dial">
+        <svg viewBox="0 0 600 330" id="gauge" aria-hidden="true">
+          <path d="M60 300 A240 240 0 0 1 540 300" fill="none" stroke="#4a2459" stroke-width="44" stroke-linecap="round"/>
+          <path id="okzone" fill="none" stroke="#3fe08a" stroke-width="44"/>
+          <g id="ticks"></g>
+          <g id="needle"><line x1="300" y1="300" x2="300" y2="78" stroke="#ff7a59" stroke-width="9" stroke-linecap="round"/></g>
+          <circle cx="300" cy="300" r="24" fill="#fff6ec"/><circle cx="300" cy="300" r="9" fill="#2a1033"/>
+          <text x="54" y="326" fill="#dcc6df" font-size="20" text-anchor="middle">낮음</text>
+          <text x="546" y="326" fill="#dcc6df" font-size="20" text-anchor="middle">높음</text>
+        </svg>
+      </div>
+      <div class="readout">
+        <div><div class="nname" id="tName">–</div><div class="nsub" id="tSub">소리를 기다려요</div></div>
+        <div><div class="hz" id="tHz">0.0<small> Hz</small></div><div class="nsub" id="tTarget">목표 – Hz</div></div>
+      </div>
+      <div class="lamp" id="lamp" role="status" aria-live="polite"><i></i><span id="lampT">마이크를 켜 주세요</span></div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+      <div class="row">
+        <button class="btn go" id="micBtn">마이크 켜기</button>
+        <span class="small muted" id="micState">꺼져 있어요</span>
+      </div>
+      <div><div class="small muted" style="margin-bottom:6px">소리 크기</div><div class="meter"><div id="lvl"></div></div></div>
+      <div id="micErr" class="note" hidden></div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">악기</div>
+        <div class="row" id="instT"></div>
+      </div>
+      <div class="strs" id="strT"></div>
+      <div class="row">
+        <label class="f" style="flex:1">초록불 범위
+          <select id="tol"><option value="3">꼼꼼하게 (±3센트)</option><option value="5" selected>보통 (±5센트)</option><option value="10">넉넉하게 (±10센트)</option></select>
+        </label>
+        <label class="f" style="flex:1">기준 라(A4)
+          <select id="a4T"></select>
+        </label>
+      </div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">최근 4초 동안의 음 흔들림 (가운데 줄이 딱 맞는 음)</div>
+        <canvas id="trace"></canvas>
+      </div>
+    </div>
+  </div>
+  <p class="small muted">센트는 반음을 100칸으로 나눈 작은 눈금이에요. 바늘이 가운데 초록 칸에 머물면 연주해도 좋아요. 주변이 시끄러우면 악기를 마이크 가까이 대 주세요. 노래 음을 맞출 땐 악기에서 '목소리'를 고르고 '아—' 하고 한 음을 길게 내 보세요.</p>
+</section>
+
+<!-- TONE -->
+<section class="view" id="v-tone">
+  <div class="grid2">
+    <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+      <div class="playing">
+        <div><div class="nname" id="oName">라</div><div class="nsub" id="oSub">A4</div></div>
+        <div><div class="hz" id="oHz">440.0<small> Hz</small></div></div>
+      </div>
+      <svg class="wave" id="wave" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path id="wpath" fill="none" stroke="#ff7a59" stroke-width="5" stroke-linecap="round"/></svg>
+      <div class="row"><button class="btn" id="playBtn">소리 듣기</button><span class="small muted">스페이스 키로도 켜고 꺼요</span></div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">악기 현 바로 고르기</div>
+        <div class="row" id="instO"></div>
+        <div class="strs" id="strO" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+      <div class="row" style="justify-content:space-between">
+        <span class="jua" style="font-size:22px">음 고르기</span>
+        <div class="row"><button class="sq" id="octDn" aria-label="한 옥타브 낮게">−</button><span class="jua" style="font-size:20px" id="octL">4옥타브</span><button class="sq" id="octUp" aria-label="한 옥타브 높게">+</button></div>
+      </div>
+      <div class="keys" id="keys"></div>
+      <label class="f">소리 느낌
+        <select id="timbre"><option value="sine">부드러운 소리</option><option value="triangle" selected>맑은 소리</option><option value="saw">또렷한 소리</option></select>
+      </label>
+      <label class="f">크기 <input type="range" id="vol" min="0" max="100" value="60"></label>
+      <label class="f">기준 라(A4) <select id="a4O"></select></label>
+    </div>
+  </div>
+  <div class="note" style="margin-top:16px">기준음을 들으면서 악기를 같이 울려 보세요. 두 소리가 어긋나면 "우웅우웅" 떨리는 소리(맥놀이)가 나요. 떨림이 느려지다가 사라지면 맞은 거예요.</div>
+</section>
+
+<!-- METRONOME -->
+<section class="view" id="v-metro">
+  <div class="metro">
+    <div class="panel pend">
+      <svg viewBox="0 0 360 300" aria-hidden="true">
+        <path d="M120 30h120l50 250H70z" fill="#4a2459"/>
+        <path d="M90 250h180" stroke="#6a3f7a" stroke-width="6"/>
+        <g id="arm"><line x1="180" y1="260" x2="180" y2="50" stroke="#fff6ec" stroke-width="7" stroke-linecap="round"/><rect id="weight" x="164" y="110" width="32" height="26" rx="6" fill="#ffd166"/></g>
+        <circle cx="180" cy="260" r="12" fill="#ff7a59"/>
+      </svg>
+      <div class="bpm" id="bpmL">96</div>
+      <div class="nsub" id="tempoName">걷는 빠르기 · Andante</div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+      <div class="row"><button class="btn go" id="mBtn" style="flex:1">시작</button><button class="btn ghost" id="tap">탭으로 빠르기</button></div>
+      <div class="row" style="flex-wrap:nowrap">
+        <button class="sq" id="bDn" aria-label="빠르기 1 낮추기">−</button>
+        <input type="range" id="bpm" min="30" max="240" value="96" aria-label="빠르기">
+        <button class="sq" id="bUp" aria-label="빠르기 1 올리기">+</button>
+      </div>
+      <div><div class="small muted" style="margin-bottom:6px">자주 쓰는 빠르기</div><div class="row" id="presets"></div></div>
+      <div><div class="small muted" style="margin-bottom:6px">박자</div><div class="row" id="meters"></div></div>
+      <div><div class="small muted" style="margin-bottom:6px">한 박의 리듬</div><div class="row" id="subs"></div></div>
+      <div class="row">
+        <label class="f" style="flex:1">소리
+          <select id="click"><option value="wood" selected>나무 딱딱</option><option value="beep">삐삐</option><option value="tick">똑딱</option></select>
+        </label>
+        <label class="f" style="flex:1">첫 박 강조
+          <select id="accent"><option value="1" selected>강조하기</option><option value="0">모두 같게</option></select>
+        </label>
+      </div>
+      <label class="f">크기 <input type="range" id="mvol" min="0" max="100" value="80"></label>
+    </div>
+  </div>
+  <p class="small muted">스페이스 키로 시작하고 멈춰요. 탭 버튼을 박자에 맞춰 여러 번 누르면 그 빠르기로 맞춰져요. 리듬표를 고르면 한 박 안에서 그 리듬대로 작은 소리가 더 나요.</p>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LET=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const SOL=['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+const INST={
+  free:{n:'모든 음',s:[]},
+  voice:{n:'목소리',s:[],voice:true},
+  guitar:{n:'기타',s:[40,45,50,55,59,64]},
+  uke:{n:'우쿨렐레',s:[67,60,64,69]},
+  violin:{n:'바이올린',s:[55,62,69,76]},
+  cello:{n:'첼로',s:[36,43,50,57]}
+};
+const nm=m=>{const k=((m%12)+12)%12;return{sol:SOL[k],let:LET[k]+(Math.floor(m/12)-1)}};
+const mf=(m,a4)=>a4*Math.pow(2,(m-69)/12);
+
+// ---------- state ----------
+let S={view:'home',a4:440,tol:5,instT:'free',instO:'free',oMidi:69,oct:4,timbre:'triangle',vol:60,bpm:96,beats:4,sub:1,click:'wood',accent:1,mvol:80};
+try{const s=JSON.parse(localStorage.getItem('dokkaebi-tuner-v1')||'{}');Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('dokkaebi-tuner-v1',JSON.stringify(S))}catch(e){}};
+
+// ---------- audio ----------
+let AC=null;
+const sess=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}};
+const ac=()=>{if(!micStream)sess('playback');if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)()}if(AC.state==='suspended')AC.resume();return AC};
+// keep the phone screen on while something is running
+let wl=null;
+async function wake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){await wl.release();wl=null}}catch(e){wl=null}}
+const busy=()=>!!(micStream||osc||mTimer);
+const wakeSync=()=>wake(busy());
+
+// ---------- routing ----------
+const TITLES={home:'도깨비 조율실',tuner:'튜너',tone:'소리 튜닝',metro:'메트로놈'};
+function show(v){
+  if(!TITLES[v])v='home';
+  if(v!=='tone')toneStop();
+  if(v!=='metro')metroStop();
+  if(v!=='tuner')micStop();
+  S.view=v;save();
+  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.body.classList.toggle('inside',v!=='home');
+  $('htitle').textContent=TITLES[v];
+  if(v==='tuner')sizeTrace();
+  window.scrollTo(0,0);
+}
+function route(){show((location.hash||'#home').slice(1))}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
+$('back').onclick=()=>{location.hash='home'};
+addEventListener('hashchange',route);
+
+// ---------- A4 selects ----------
+const a4opts=[];for(let f=430;f<=446;f++)a4opts.push(f);
+['a4T','a4O'].forEach(id=>{$(id).innerHTML=a4opts.map(f=>`<option value="${f}">${f} Hz${f===440?' (보통)':''}</option>`).join('');$(id).value=S.a4;$(id).onchange=e=>{S.a4=+e.target.value;$('a4T').value=$('a4O').value=S.a4;save();toneUpdate();renderStrs()}});
+
+// ---------- instrument chips ----------
+function chips(el,key){
+  el.innerHTML=Object.entries(INST).filter(([k,v])=>!(v.voice&&key==='instO')).map(([k,v])=>`<button class="chip${S[key]===k?' on':''}" data-k="${k}">${v.n}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S[key]=b.dataset.k;save();chips(el,key);renderStrs()});
+}
+function renderStrs(){
+  const t=INST[S.instT].s, o=INST[S.instO].s;
+  $('strT').innerHTML=t.map((m,i)=>`<div class="str" data-m="${m}">${t.length-i}번 줄<small>${nm(m).sol} ${nm(m).let}</small></div>`).join('');
+  $('strT').hidden=!t.length;
+  $('strO').innerHTML=o.map((m,i)=>`<button class="str${m===S.oMidi?' on':''}" data-m="${m}">${o.length-i}번 줄<small>${nm(m).sol} ${nm(m).let}</small></button>`).join('');
+  $('strO').querySelectorAll('button').forEach(b=>b.onclick=()=>{pickNote(+b.dataset.m,true)});
+}
+chips($('instT'),'instT');chips($('instO'),'instO');
+
+// =================== TUNER ===================
+$('tol').value=S.tol;$('tol').onchange=e=>{S.tol=+e.target.value;save();drawZone()};
+const CX=300,CY=300,R=240,SPAN=80;
+const pt=(deg,r)=>{const a=(deg-90)*Math.PI/180;return[CX+r*Math.cos(a),CY+r*Math.sin(a)]};
+(function ticks(){let h='';for(let c=-50;c<=50;c+=10){const d=c/50*SPAN,[x1,y1]=pt(d,R-30),[x2,y2]=pt(d,R-(c%50===0?62:46));h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#dcc6df" stroke-width="${c===0?5:3}" stroke-linecap="round"/>`}
+  const lab=[-50,-25,0,25,50];lab.forEach(c=>{const[x,y]=pt(c/50*SPAN,R-86);h+=`<text x="${x}" y="${y+8}" fill="#dcc6df" font-size="22" text-anchor="middle">${c>0?'+':''}${c}</text>`});
+  $('ticks').innerHTML=h})();
+function drawZone(){const d=S.tol/50*SPAN,[x1,y1]=pt(-d,R),[x2,y2]=pt(d,R);$('okzone').setAttribute('d',`M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}`)}
+drawZone();
+let needleDeg=0,needleTarget=0;
+function setNeedle(c){needleTarget=Math.max(-SPAN-4,Math.min(SPAN+4,c/50*SPAN))}
+function animNeedle(){needleDeg+=(needleTarget-needleDeg)*0.25;$('needle').setAttribute('transform',`rotate(${needleDeg.toFixed(2)} ${CX} ${CY})`);requestAnimationFrame(animNeedle)}
+requestAnimationFrame(animNeedle);
+
+const trace=$('trace'),tctx=trace.getContext('2d');let hist=[];
+function sizeTrace(){const r=trace.getBoundingClientRect();if(!r.width)return;trace.width=r.width*devicePixelRatio;trace.height=r.height*devicePixelRatio;drawTrace()}
+const ro=new ResizeObserver(sizeTrace);ro.observe(trace);
+function drawTrace(){
+  const w=trace.width,h=trace.height,dp=devicePixelRatio;tctx.clearRect(0,0,w,h);
+  const y=c=>h/2-(Math.max(-50,Math.min(50,c))/50)*(h/2-6*dp);
+  tctx.fillStyle='rgba(63,224,138,.22)';tctx.fillRect(0,y(S.tol),w,y(-S.tol)-y(S.tol));
+  tctx.strokeStyle='rgba(255,246,236,.5)';tctx.lineWidth=1*dp;tctx.beginPath();tctx.moveTo(0,h/2);tctx.lineTo(w,h/2);tctx.stroke();
+  const N=80;tctx.lineWidth=3*dp;tctx.lineCap='round';tctx.lineJoin='round';
+  let started=false;tctx.beginPath();
+  hist.forEach((c,i)=>{const x=w-(hist.length-1-i)*(w/(N-1));if(c===null){started=false;return}
+    if(!started){tctx.moveTo(x,y(c));started=true}else tctx.lineTo(x,y(c))});
+  tctx.strokeStyle='#ff7a59';tctx.stroke();
+}
+
+function nsdfPeak(x,off,W,minLag,maxLag,thr){
+  const ns=new Float32Array(maxLag+2);
+  for(let t=minLag;t<=maxLag+1;t++){let a=0,m=0;for(let i=0;i<W;i++){const p=x[off+i],q=x[off+i+t];a+=p*q;m+=p*p+q*q}ns[t]=m>0?2*a/m:0}
+  let peaks=[],t=minLag;while(t<maxLag&&ns[t]>0)t++;
+  let best=-1,bv=-1;
+  for(;t<=maxLag;t++){
+    if(ns[t]>0&&ns[t]>=ns[t-1]&&ns[t]>=ns[t+1]&&ns[t]>bv){bv=ns[t];best=t}
+    if(ns[t]<=0&&best>0){peaks.push([best,bv]);best=-1;bv=-1}
+  }
+  if(best>0)peaks.push([best,bv]);
+  if(!peaks.length)return null;
+  const top=Math.max(...peaks.map(p=>p[1]));if(top<thr)return null;
+  const T=peaks.find(p=>p[1]>=top*0.88)[0];
+  const A=ns[T-1],B=ns[T],C=ns[T+1],den=A-2*B+C,sh=den?0.5*(A-C)/den:0;
+  return{T:T+sh,clar:B};
+}
+function refine(x,W,T0,span){
+  const off=x.length-W-Math.ceil(T0+span)-2;if(off<0)return T0;
+  let bt=0,bv=-2;const v={};
+  for(let t=Math.max(2,Math.floor(T0-span));t<=Math.ceil(T0+span);t++){let a=0,m=0;for(let i=0;i<W;i++){const p=x[off+i],q=x[off+i+t];a+=p*q;m+=p*p+q*q}v[t]=m>0?2*a/m:0;if(v[t]>bv){bv=v[t];bt=t}}
+  const A=v[bt-1],C=v[bt+1];if(A===undefined||C===undefined)return bt;
+  const den=A-2*bv+C;return bt+(den?0.5*(A-C)/den:0);
+}
+function detect(buf,sr,soft){
+  const n=buf.length;let rms=0;for(let i=n-4096;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/4096);
+  if(rms<0.004)return{f:0,rms};
+  const D=4,m=n/D,ds=new Float32Array(m),sr2=sr/D;
+  for(let i=0;i<m;i++){const j=i*D;ds[i]=(buf[j]+buf[j+1]+buf[j+2]+buf[j+3])*0.25}
+  const W2=1024,c=nsdfPeak(ds,m-W2-Math.floor(sr2/27)-2,W2,1,Math.floor(sr2/27),0.45);
+  let f0=c?sr2/c.T:0;
+  if(!c||f0>250){
+    const W=1024,maxLag=Math.floor(sr/150),h=nsdfPeak(buf,n-W-maxLag-2,W,1,maxLag,soft?0.45:0.6);
+    if(h){const f=sr/h.T;if(f<=2400)return{f,rms}}
+    if(!c)return{f:0,rms};
+  }
+  const T=refine(buf,4096,c.T*D,D*2);
+  return{f:sr/T,rms};
+}
+
+let micStream=null,analyser=null,srcNode=null,tBuf=null,tTimer=null,recent=[],okFrames=0,quiet=0;
+async function micStart(){
+  $('micErr').hidden=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micFail('NotFoundError');return}
+  try{
+    sess('play-and-record');
+    const a=ac();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    srcNode=a.createMediaStreamSource(micStream);
+    analyser=a.createAnalyser();analyser.fftSize=8192;srcNode.connect(analyser);
+    tBuf=new Float32Array(analyser.fftSize);
+    tTimer=setInterval(tick,50);
+    $('micBtn').textContent='마이크 끄기';$('micBtn').classList.remove('go');
+    $('micState').textContent='듣고 있어요';
+    setLamp('wait','악기 소리를 한 음씩 길게 내 주세요');
+    wakeSync();
+  }catch(e){sess('playback');micFail(e&&e.name)}
+}
+function micFail(name){
+  const box=$('micErr');box.hidden=false;
+  box.textContent=name==='NotFoundError'
+    ?'마이크를 찾지 못했어요. 이 기기에 마이크가 있는지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요. 마이크가 없어도 소리 튜닝과 메트로놈은 쓸 수 있어요.'
+    :'마이크를 쓸 수 없어요. 허락을 묻는 창이 뜨면 허용을 눌러 주세요. 허용한 뒤 화면이 새로 열리면 마이크 켜기를 한 번 더 누르면 돼요. 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리에서 이 주소를 열어 주세요.';
+  setLamp('wait','마이크를 켜 주세요');
+}
+function micStop(){
+  if(tTimer){clearInterval(tTimer);tTimer=null}
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+  if(srcNode){try{srcNode.disconnect()}catch(e){}srcNode=null}
+  analyser=null;$('micBtn').textContent='마이크 켜기';$('micBtn').classList.add('go');$('micState').textContent='꺼져 있어요';
+  $('lvl').style.width='0%';setLamp('wait','마이크를 켜 주세요');
+  sess('playback');wakeSync();
+}
+$('micBtn').onclick=()=>{micStream?micStop():micStart()};
+
+function setLamp(kind,txt){const l=$('lamp');l.className='lamp'+(kind==='ok'?' ok':kind==='off'?' off':'');$('lampT').textContent=txt}
+function median(a){const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]}
+function tick(){
+  if(!analyser)return;
+  analyser.getFloatTimeDomainData(tBuf);
+  const vox=!!INST[S.instT].voice,r=detect(tBuf,AC.sampleRate,vox);
+  $('lvl').style.width=Math.min(100,r.rms*600)+'%';
+  if(!r.f){quiet++;if(quiet>8){recent=[];okFrames=0;if(quiet===9){$('tSub').textContent='소리를 기다려요';setLamp('wait','악기 소리를 한 음씩 길게 내 주세요');document.querySelectorAll('#strT .str').forEach(e=>e.classList.remove('on','ok'))}}
+    hist.push(null);if(hist.length>80)hist.shift();drawTrace();return}
+  quiet=0;
+  if(recent.length&&Math.abs(Math.log2(r.f/median(recent)))>(vox?0.07:0.04))recent=[];
+  recent.push(r.f);if(recent.length>(vox?7:5))recent.shift();
+  const f=median(recent);
+  const midi=69+12*Math.log2(f/S.a4);
+  const strs=INST[S.instT].s;let tgt=Math.round(midi);
+  if(strs.length){tgt=strs.reduce((p,m)=>Math.abs(m-midi)<Math.abs(p-midi)?m:p,strs[0])}
+  const cents=(midi-tgt)*100, n=nm(tgt);
+  $('tName').textContent=n.sol;$('tSub').textContent=n.let+(strs.length?` · ${strs.length-strs.indexOf(tgt)}번 줄`:'');
+  $('tHz').innerHTML=f.toFixed(1)+'<small> Hz</small>';
+  $('tTarget').textContent=`목표 ${mf(tgt,S.a4).toFixed(1)} Hz · ${cents>0?'+':''}${Math.round(cents)}센트`;
+  setNeedle(cents);
+  hist.push(cents);if(hist.length>80)hist.shift();drawTrace();
+  const inTol=Math.abs(cents)<=S.tol;
+  okFrames=inTol?okFrames+1:0;
+  const ok=okFrames>=5;
+  if(ok)setLamp('ok','딱 맞아요! 이 정도면 연주해도 돼요');
+  else if(inTol)setLamp('wait','거의 다 왔어요. 조금만 그대로…');
+  else if(Math.abs(cents)>50)setLamp('off',cents>0?'많이 높아요. 쭉 낮춰 주세요':'많이 낮아요. 쭉 올려 주세요');
+  else setLamp('off',cents>0?'조금 높아요. 살짝 낮춰 주세요':'조금 낮아요. 살짝 올려 주세요');
+  document.querySelectorAll('#strT .str').forEach(e=>{const on=+e.dataset.m===tgt;e.classList.toggle('on',on&&!ok);e.classList.toggle('ok',on&&ok)});
+}
+
+// =================== TONE ===================
+let osc=null,og=null,flt=null;
+function keysRender(){
+  $('octL').textContent=S.oct+'옥타브';
+  $('keys').innerHTML=SOL.map((s,k)=>{const m=(S.oct+1)*12+k;return`<button class="key${LET[k].includes('#')?' b':''}${m===S.oMidi?' on':''}" data-m="${m}">${s}<small>${LET[k]}${S.oct}</small></button>`}).join('');
+  $('keys').querySelectorAll('button').forEach(b=>b.onclick=()=>pickNote(+b.dataset.m,true));
+}
+$('octDn').onclick=()=>{if(S.oct>1){S.oct--;save();keysRender()}};
+$('octUp').onclick=()=>{if(S.oct<7){S.oct++;save();keysRender()}};
+function pickNote(m,play){S.oMidi=m;S.oct=Math.floor(m/12)-1;save();keysRender();renderStrs();toneUpdate();if(play&&!osc)toneStart()}
+function drawWave(){
+  const t=S.timbre,pts=[];for(let i=0;i<=120;i++){const x=i/120,ph=x*3%1;let y;
+    if(t==='sine')y=Math.sin(ph*2*Math.PI);else if(t==='triangle')y=1-4*Math.abs(ph-0.5);else y=2*ph-1;
+    pts.push(`${(x*600).toFixed(1)},${(60-y*44).toFixed(1)}`)}
+  $('wpath').setAttribute('d','M'+pts.join(' L'));
+}
+function toneUpdate(){
+  const f=mf(S.oMidi,S.a4),n=nm(S.oMidi);
+  $('oName').textContent=n.sol;$('oSub').textContent=n.let;$('oHz').innerHTML=f.toFixed(1)+'<small> Hz</small>';
+  drawWave();
+  if(osc){const a=AC;osc.frequency.setTargetAtTime(f,a.currentTime,0.02);og.gain.setTargetAtTime(S.vol/100*0.35,a.currentTime,0.03)}
+}
+function toneStart(){
+  const a=ac();toneKill();
+  osc=a.createOscillator();og=a.createGain();og.gain.value=0;
+  osc.type=S.timbre==='saw'?'sawtooth':S.timbre;
+  osc.frequency.value=mf(S.oMidi,S.a4);
+  if(S.timbre==='saw'){flt=a.createBiquadFilter();flt.type='lowpass';flt.frequency.value=2400;osc.connect(flt);flt.connect(og)}else osc.connect(og);
+  og.connect(a.destination);osc.start();
+  og.gain.setTargetAtTime(S.vol/100*0.35,a.currentTime,0.04);
+  $('playBtn').textContent='소리 멈추기';$('playBtn').classList.add('go');
+  wakeSync();
+}
+function toneKill(){if(osc){const o=osc,g=og,a=AC;g.gain.setTargetAtTime(0,a.currentTime,0.03);setTimeout(()=>{try{o.stop();o.disconnect();g.disconnect()}catch(e){}},200);osc=null;og=null;flt=null}}
+function toneStop(){toneKill();$('playBtn').textContent='소리 듣기';$('playBtn').classList.remove('go');wakeSync()}
+$('playBtn').onclick=()=>{osc?toneStop():toneStart()};
+$('timbre').value=S.timbre;$('timbre').onchange=e=>{S.timbre=e.target.value;save();drawWave();if(osc)toneStart()};
+$('vol').value=S.vol;$('vol').oninput=e=>{S.vol=+e.target.value;save();toneUpdate()};
+
+// =================== METRONOME ===================
+const PRE=[60,72,84,96,108,120,140];
+const METERS=[[2,'2/4'],[3,'3/4'],[4,'4/4'],[6,'6/8'],[1,'박 없이']];
+function rhythm(n){
+  const g=15,w=8+g*(n-1)+14,top=n===3?12:4,bot=top+30,hy=bot-4;let h='';
+  for(let i=0;i<n;i++){const x=8+i*g;h+=`<ellipse cx="${x}" cy="${hy}" rx="6.2" ry="4.4" transform="rotate(-22 ${x} ${hy})" fill="currentColor"/><line x1="${x+5.6}" y1="${hy-1.5}" x2="${x+5.6}" y2="${top}" stroke="currentColor" stroke-width="2.2"/>`}
+  if(n>1){const x1=8+5.6-1.1,x2=8+(n-1)*g+5.6+1.1;h+=`<rect x="${x1}" y="${top}" width="${x2-x1}" height="4.5" fill="currentColor"/>`;if(n===4)h+=`<rect x="${x1}" y="${top+7.5}" width="${x2-x1}" height="4.5" fill="currentColor"/>`}
+  if(n===3)h+=`<text x="${8+g+5.6}" y="9" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">3</text>`;
+  return`<svg width="${w*0.9}" height="${(bot+2)*0.9}" viewBox="0 0 ${w} ${bot+2}" aria-hidden="true" style="display:block">${h}</svg>`;
+}
+const rl=(n,t)=>rhythm(n)+`<span style="font-size:12px;font-weight:600">${t}</span>`;
+const SUBS=[[1,rl(1,'4분음표'),'4분음표'],[2,rl(2,'8분음표'),'8분음표'],[4,rl(4,'16분음표'),'16분음표'],[3,rl(3,'셋잇단음표'),'셋잇단음표']];
+function tempoName(b){return b<40?'아주 느리게 · Grave':b<66?'느리게 · Largo':b<76?'조금 느리게 · Adagio':b<108?'걷는 빠르기 · Andante':b<120?'보통 빠르기 · Moderato':b<168?'빠르게 · Allegro':b<200?'아주 빠르게 · Presto':'가장 빠르게 · Prestissimo'}
+function chipRow(el,list,key,fn){el.innerHTML=list.map(([v,l,a])=>`<button class="chip${S[key]===v?' on':''}" data-v="${v}"${a?` aria-label="${a}" title="${a}"`:''}>${l}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S[key]=+b.dataset.v;save();chipRow(el,list,key,fn);fn&&fn()})}
+function setBpm(b){S.bpm=Math.max(30,Math.min(240,Math.round(b)));save();$('bpm').value=S.bpm;$('bpmL').textContent=S.bpm;$('tempoName').textContent=tempoName(S.bpm);$('weight').setAttribute('y',60+(S.bpm-30)/210*130);presetRender()}
+function presetRender(){$('presets').innerHTML=PRE.map(b=>`<button class="chip${S.bpm===b?' on':''}" data-b="${b}">${b}</button>`).join('');$('presets').querySelectorAll('button').forEach(x=>x.onclick=()=>setBpm(+x.dataset.b))}
+function dotsRender(){$('dots').innerHTML=Array.from({length:S.beats},(_,i)=>`<div class="dot${i===0&&S.accent&&S.beats>1?' a':''}"></div>`).join('')}
+$('bpm').oninput=e=>setBpm(+e.target.value);
+$('bDn').onclick=()=>setBpm(S.bpm-1);$('bUp').onclick=()=>setBpm(S.bpm+1);
+$('click').value=S.click;$('click').onchange=e=>{S.click=e.target.value;save()};
+$('accent').value=S.accent;$('accent').onchange=e=>{S.accent=+e.target.value;save();dotsRender()};
+$('mvol').value=S.mvol;$('mvol').oninput=e=>{S.mvol=+e.target.value;save()};
+let taps=[];
+$('tap').onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);if(taps.length>6)taps.shift();
+  if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/d)}};
+
+let mTimer=null,nextT=0,step=0,queue=[];
+function blip(t,kind){
+  const a=AC,v=S.mvol/100,g=a.createGain();g.connect(a.destination);
+  const lvl=(kind==='a'?1:kind==='b'?0.7:0.35)*v;
+  if(S.click==='tick'){
+    const len=Math.floor(a.sampleRate*0.03),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);
+    const s=a.createBufferSource();s.buffer=buf;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=kind==='a'?2500:4000;
+    s.connect(hp);hp.connect(g);g.gain.value=lvl*1.4;s.start(t);return}
+  const o=a.createOscillator();o.connect(g);
+  if(S.click==='beep'){o.type='sine';o.frequency.value=kind==='a'?1760:kind==='b'?1320:990;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl*0.5,t+0.003);g.gain.setValueAtTime(lvl*0.5,t+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);o.start(t);o.stop(t+0.1)}
+  else{o.type='triangle';o.frequency.setValueAtTime(kind==='a'?1250:kind==='b'?880:660,t);o.frequency.exponentialRampToValueAtTime(kind==='a'?700:500,t+0.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl*0.9,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.07);o.start(t);o.stop(t+0.09)}
+}
+function sched(){
+  const a=AC,per=60/S.bpm/S.sub;
+  while(nextT<a.currentTime+0.12){
+    const total=S.beats*S.sub,s=step%total,beat=Math.floor(s/S.sub),onBeat=s%S.sub===0;
+    const kind=!onBeat?'c':(beat===0&&S.accent&&S.beats>1)?'a':'b';
+    blip(nextT,kind);
+    if(onBeat)queue.push({t:nextT,beat});
+    nextT+=per;step++;
+  }
+}
+let armDir=1;
+function draw(){
+  if(!mTimer)return;
+  const now=AC.currentTime;
+  while(queue.length&&queue[0].t<=now){
+    const q=queue.shift();
+    document.querySelectorAll('#dots .dot').forEach((d,i)=>d.classList.toggle('hit',i===q.beat%S.beats));
+    armDir=-armDir;
+    $('arm').style.transition=matchMedia('(prefers-reduced-motion:reduce)').matches?'none':`transform ${60/S.bpm}s ease-in-out`;
+    $('arm').style.transformOrigin='180px 260px';
+    $('arm').style.transform=`rotate(${armDir*24}deg)`;
+  }
+  requestAnimationFrame(draw);
+}
+function metroStart(){const a=ac();step=0;queue=[];nextT=a.currentTime+0.08;mTimer=setInterval(sched,25);sched();requestAnimationFrame(draw);$('mBtn').textContent='멈춤';$('mBtn').classList.remove('go');wakeSync()}
+function metroStop(){if(mTimer){clearInterval(mTimer);mTimer=null}queue=[];$('mBtn').textContent='시작';$('mBtn').classList.add('go');document.querySelectorAll('#dots .dot').forEach(d=>d.classList.remove('hit'));$('arm').style.transform='none';wakeSync()}
+$('mBtn').onclick=()=>{mTimer?metroStop():metroStart()};
+chipRow($('meters'),METERS,'beats',()=>{dotsRender();step=0});
+chipRow($('subs'),SUBS,'sub',()=>{step=0});
+
+addEventListener('keydown',e=>{
+  if(e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(S.view==='metro'){e.preventDefault();$('mBtn').click()}
+  else if(S.view==='tone'){e.preventDefault();$('playBtn').click()}
+  else if(S.view==='tuner'){e.preventDefault();$('micBtn').click()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){toneStop();metroStop()}});
+
+keysRender();renderStrs();toneUpdate();setBpm(S.bpm);dotsRender();
+if(!location.hash&&S.view&&S.view!=='home')location.hash=S.view;else route();
+}
+</script>
+</body>
+</html>
