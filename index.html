@@ -412,17 +412,19 @@ async function micStart(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micFail('NotFoundError');return}
   try{
     sess('play-and-record');
-    const a=ac();
     micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const a=ac();
+    if(a.state!=='running'){try{await a.resume()}catch(e){}}
     srcNode=a.createMediaStreamSource(micStream);
     analyser=a.createAnalyser();analyser.fftSize=8192;srcNode.connect(analyser);
+    const mute=a.createGain();mute.gain.value=0;analyser.connect(mute);mute.connect(a.destination);
     tBuf=new Float32Array(analyser.fftSize);
     tTimer=setInterval(tick,50);
     $('micBtn').textContent='마이크 끄기';$('micBtn').classList.remove('go');
     $('micState').textContent='듣고 있어요';
     setLamp('wait','악기 소리를 한 음씩 길게 내 주세요');
     wakeSync();
-  }catch(e){sess('playback');micFail(e&&e.name)}
+  }catch(e){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}sess('playback');micFail(e&&e.name)}
 }
 function micFail(name){
   const box=$('micErr');box.hidden=false;
